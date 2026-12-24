@@ -1,0 +1,30 @@
+<launch>
+  <!-- One flight of a released scene without RViz; records the odometry for the evaluation. -->
+  <arg name="map" />
+  <arg name="out" />
+  <arg name="paper_params" default="false" />
+  <arg name="speed" default="1.0" />
+
+  <!-- slower than real time: every node follows the /clock of docker/slow_clock.py -->
+  <param name="/use_sim_time" value="$(eval float(speed) != 1.0)" type="bool" />
+
+  <include file="$(find exploration_manager)/launch/run_$(arg map).launch">
+    <arg name="rviz" value="false" />
+    <arg name="auto_trigger" value="true" />
+  </include>
+
+  <!-- the authors' own record of the visible and covisible features (failure_detector.cpp) -->
+  <param name="/exploration_node/failure_detect/output_path" value="$(arg out)/" type="string" />
+
+  <!-- a_max and t_f as printed in Sec. VI-A of the paper; the launch files have 2.25 and 0.45 -->
+  <group if="$(arg paper_params)">
+    <param name="/exploration_node/global/max_tol_time" value="0.35" type="double" />
+    <param name="/exploration_node/global/max_acc" value="1.5" type="double" />
+    <param name="/exploration_node/manager/max_acc" value="1.5" type="double" />
+    <param name="/exploration_node/search/max_acc" value="1.5" type="double" />
+    <param name="/exploration_node/optimization/max_acc" value="1.5" type="double" />
+    <param name="/exploration_node/bspline/limit_acc" value="1.5" type="double" />
+  </group>
+
+  <node pkg="rosbag" type="record" name="odom_record" args="-O $(arg out)/odom.bag /state_ukf/odom" />
+</launch>
